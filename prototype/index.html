@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sudo Chess - Tactical Blitz & GM Trainer</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+</head>
+<body>
+    <div id="app" class="app-container">
+        
+        <!-- --- START MENU SCREEN --- -->
+        <div id="screen-menu" class="screen active">
+            <header class="menu-header">
+                <div class="logo-badge">SUDO CHESS</div>
+                <h1>Tactical Blitz</h1>
+                <p class="subtitle">Skip openings. Start from balanced middlegames.</p>
+            </header>
+
+            <div class="menu-card">
+                <div class="section-title">Select Skill Bracket</div>
+                <div class="skill-grid" id="skill-grid">
+                    <button class="skill-btn" data-elo="200" data-level="Beginner">Beginner 200</button>
+                    <button class="skill-btn active" data-elo="700" data-level="Intermediate">Intermediate 700</button>
+                    <button class="skill-btn" data-elo="1500" data-level="Advanced">Advanced 1500</button>
+                    <button class="skill-btn" data-elo="2000" data-level="Grandmaster">GM 2000</button>
+                </div>
+
+                <div class="mode-selection" style="display: flex; flex-direction: column; gap: 10px;">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="gm-mode-toggle">
+                        <span>GM Historical Mode</span>
+                    </label>
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="move-hints-toggle" checked>
+                        <span>Show Legal Move Dots</span>
+                    </label>
+                </div>
+
+                <button id="start-match-btn" class="primary-btn">START MATCH</button>
+            </div>
+        </div>
+
+        <!-- --- LIVE MATCH SCREEN --- -->
+        <div id="screen-match" class="screen">
+            <!-- Opponent Header -->
+            <div class="match-header">
+                <div class="player-info">
+                    <span class="avatar" aria-label="Bot">
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                    </span>
+                    <span id="opponent-name" class="name">Stockfish (700)</span>
+                </div>
+                <div class="clock-container" id="opponent-clock">03:00</div>
+            </div>
+
+            <!-- Match Notification Banner -->
+            <div id="match-banner" class="match-banner hidden">
+                <span id="banner-text">5 MOVES REMAINING</span>
+            </div>
+
+            <!-- Central Board Area -->
+            <div class="board-container">
+                <div id="chess-board" class="chess-board"></div>
+                <svg id="arrow-svg" class="arrow-svg"></svg>
+            </div>
+
+            <!-- Player Info & Captured -->
+            <div class="match-footer" style="margin-top: 12px;">
+                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div id="captured-top" class="captured-pieces"></div>
+                    <div id="material-delta-top" class="delta"></div>
+                </div>
+                <div class="match-header" style="margin-bottom: 0;">
+                    <div class="player-info">
+                        <span class="avatar" aria-label="Player">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                        </span>
+                        <span id="player-display-name" class="name">You</span>
+                    </div>
+                    <div class="clock-container" id="player-clock">03:00</div>
+                </div>
+                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                    <div id="captured-bottom" class="captured-pieces"></div>
+                    <div id="material-delta-bottom" class="delta"></div>
+                </div>
+            </div>
+
+            <div class="match-actions" style="margin-top: auto; display: flex; gap: 10px;">
+                <button id="resign-btn" class="primary-btn" style="flex:1; background-color: var(--accent-red); color: white;">Resign</button>
+                <button id="history-btn" class="primary-btn" style="flex:1; background-color: var(--bg-card); color: var(--text-main); border: 1px solid var(--border-color);">History</button>
+            </div>
+        </div>
+
+        <!-- --- POST-GAME REVIEW SCREEN --- -->
+        <div id="screen-review" class="screen">
+            <!-- Top Header Bar -->
+            <div class="review-top-bar">
+                <button id="rev-home-btn" class="icon-btn-circle" aria-label="Home">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5L12 3l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1V9.5z"/></svg>
+                </button>
+                <div class="outcome-group">
+                    <span id="result-text" class="outcome-text">YOU WON</span>
+                    <span id="accuracy-pill" class="accuracy-pill">92% Accuracy</span>
+                </div>
+                <button id="rev-share-btn" class="icon-btn-circle" aria-label="Share">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                </button>
+            </div>
+
+            <!-- Move-Quality Tally Pill -->
+            <div class="quality-tally-pill">
+                <div class="tally-item"><div class="tally-icon brilliant-icon"></div> <span id="count-brilliant">0</span></div>
+                <div class="tally-item"><div class="tally-icon best-icon"></div> <span id="count-best">0</span></div>
+                <div class="tally-item"><div class="tally-icon good-icon"></div> <span id="count-good">0</span></div>
+                <div class="tally-item"><div class="tally-icon inaccuracy-icon"></div> <span id="count-inaccuracy">0</span></div>
+                <div class="tally-item"><div class="tally-icon blunder-icon"></div> <span id="count-blunder">0</span></div>
+            </div>
+
+            <!-- Active Move Card -->
+            <div class="active-move-card">
+                <div class="move-info">
+                    <span id="active-move-text" class="move-classification">★ Best YOU</span>
+                    <span id="active-move-eval" class="eval-text">+2.1 / Winning</span>
+                </div>
+                <div class="move-actions">
+                    <button id="show-best-move-btn" class="icon-btn-circle" title="Show Best Move">?</button>
+                    <button class="icon-btn-circle" aria-label="Copy Move">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Review Board Area -->
+            <div class="board-container">
+                <div id="review-chess-board" class="chess-board"></div>
+                <svg id="review-arrow-svg" class="arrow-svg"></svg>
+            </div>
+
+            <!-- Bottom Navigation Stepper -->
+            <div class="stepper-container">
+                <button id="rev-prev-btn" class="stepper-btn"> &lt; </button>
+                <span id="rev-move-indicator" class="stepper-text">1 / 14 MOVES</span>
+                <button id="rev-next-btn" class="stepper-btn"> &gt; </button>
+            </div>
+
+            <button id="play-again-btn" class="play-again-full">PLAY AGAIN</button>
+        </div>
+
+    </div>
+
+    <!-- Modular Script Imports -->
+    <script src="js/generator.js"></script>
+    <script src="js/engine.js"></script>
+    <script src="js/matchState.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>

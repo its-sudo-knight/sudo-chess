@@ -4,70 +4,85 @@
 A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer built for Android (primary target), Windows, and iOS. Players skip repetitive openings and jump straight into balanced, asymmetric equal-material positions under Blitz clock pressure and a Move-20 Sudden-Death Lead Check.
 
 ## Tech Stack & Architecture
-- **Stage 1 (P0 Prototype):** Modular HTML5, CSS3, and JavaScript/TypeScript inside `/prototype` for instant browser playtesting.
+- **Stage 1 (P0 + P1 + P1.5 Web App):** Modular HTML5, CSS3, and JavaScript inside `/prototype` using `localStorage` for offline persistence of player profile, stats, ELO history, and match records.
   - **Rule Validation:** `chess.js` (legal moves, check, checkmate, stalemate, threefold repetition, insufficient material).
   - **Engine & AI:** `stockfish.js` (WebAssembly) for calibrated bot opponents, position fairness validation, Move-20 "Unstable Lead" evaluation, and post-game move analysis.
-  - **Board & Pieces:** High-resolution standard vector SVG chess pieces (such as Cburnett / Wikimedia Commons SVGs bundled locally or via reliable CDN—**never** ASCII or Unicode text characters).
+  - **Board & Pieces:** High-resolution Cburnett vector SVG chess piece images (never ASCII/Unicode text symbols) and sleek monochrome vector UI icons.
 - **Stage 2 (Cross-Platform Production):** Package the web codebase via **Capacitor** (Android `.apk`/`.aab` & iOS) and **Tauri/Electron** (Windows `.exe`), keeping core chess logic, custom rule engine, and UI strictly decoupled.
 
-## P0 Requirements (Current Build Scope)
+## P0 Requirements (Core Gameplay & Visuals)
 
 ### 1. Skill Selection & Calibrated Bot
 - Player selects starting skill bracket: **Beginner (`200` ELO)**, **Intermediate (`700` ELO)**, **Advanced (`1500` ELO)**, or **GM (`2000` ELO)**.
 - Stockfish bot auto-calibrates strength (depth, skill level, and controlled error rate) to play within `+/- 100 ELO` of the player's current rating.
 
-### 2. Infinite Balanced Position Generator + GM Library
+### 2. Infinite Balanced Position Generator + Side Randomization
 - **Procedural Equal-Weight FEN Generator:**
-  - Generates legal middlegame and endgame board states with **equal total material weightage** (`Q=9, R=5, B=3, N=3, P=1`).
-  - Supports asymmetric piece parity (e.g., 2 Bishops + 1 Rook vs. 2 Knights + 1 Rook) so positions never repeat across hundreds of games.
-  - Places both Kings legally out of check and validates the position via a fast Stockfish check (`-0.5` to `+0.5` eval) before starting the match.
-- **GM Mode Filter:** Option to launch from curated historical GM middlegame/endgame FEN positions.
+  - Starts directly in balanced middlegame or endgame positions (`Q=9, R=5, B=3, N=3, P=1`) supporting asymmetric piece parity (e.g., 2 Bishops vs. 2 Knights).
+  - Every generated and historical FEN must pass `new Chess(fen)` validation and strictly align its active side-to-move (`w` or `b`) with the assigned player/bot turns.
+- **Incoming Last-Move Context:** Every starting position displays the opponent's last move (`from` and `to` squares highlighted in warm amber) so players immediately read the board's active tempo and threats.
+- **Randomized Player Color (Tactical Blitz Mode):** Players are randomly assigned **White or Black** each match, flipping the board orientation when playing Black.
+- **High-Contrast Split Captured-Piece Trays:** Missing/captured pieces appear on each player's respective end inside warm light-stone pills (`#d6d1c9`) so both black and white piece SVGs have razor-sharp contrast.
 
-### 3. Clock, Move-15 Warning & Move-20 Unstable Lead Rules
-- **Regulation Clock (Moves 1–20):** **3-minute total Blitz pool** per player (no per-move timer during regulation so players can focus on deep tactical calculation).
-- **Move-15 Countdown Alert:** At the start of Move 15, display a clear, non-intrusive visual banner/pulse: **"5 MOVES REMAINING BEFORE LEAD CHECK"** to heighten urgency for the final 5 regulation moves.
-- **Standard Draw Rules:** Threefold repetition (`isThreefoldRepetition()`), stalemate, and insufficient material immediately end the match in a **Draw** (preventing infinite increment farming in Overtime).
+### 3. Clock, Vertical 20-Move Rail & Move-20 Unstable Lead Rules
+- **Regulation Clock (Moves 1–20):** **3-minute total Blitz pool** per player.
+- **Live ELO Badge (Tactical Blitz Mode):** During non-GM matches, display the player's current ELO badge (`ELO 1200`) in the top-right corner of the match header (hidden in GM Historical Mode).
+- **Vertical 20-Move Progress Bar:** Slim vertical gauge beside the right edge of the board displaying `1/20` through `20/20`, shifting to **bold crimson** during the Move 15–20 clutch zone and displaying `OT` in Sudden-Death Overtime.
+- **Move-15 Countdown Alert:** Banner pulse warning **"5 MOVES REMAINING BEFORE LEAD CHECK"**.
+- **Standard Draw Rules:** Threefold repetition, stalemate, and insufficient material immediately end the match in a **Draw**.
 - **Move-20 Lead Check & Sudden-Death Overtime:**
-  - After Move 20 completes (assuming no Checkmate or Draw), calculate material score (`Q=9, R=5, B=3, N=3, P=1`).
-  - **Stable Lead Win:** If one player leads in material AND Stockfish confirms the lead is solid (trailing player has no tactical comeback line), the material leader wins immediately.
-  - **Unstable Lead Overtime:** If material is tied OR Stockfish evaluates that the trailing player holds a viable comeback/equalizing line (`eval >= -0.8`), trigger **"UNSTABLE LEAD: SUDDEN DEATH OVERTIME"**.
-  - **Overtime Clock & Win Conditions (Move 21+):** Both players immediately receive a **+15 second bonus** (minimum 15s floor) and gain **+15 seconds increment per move** from Move 21 onward. Play continues until Checkmate, Draw (threefold repetition/stalemate), clock flag-fall, or the trailing player equalizes/overtakes material to steal the win (earning **2x ELO**).
-- **Forfeit Option:** Clean Resign button available at any turn.
+  - After Move 20 completes, if material is tied or Stockfish detects a viable comeback line (`eval >= -0.8`), trigger **"UNSTABLE LEAD: SUDDEN DEATH OVERTIME"** with **+15s bonus** and **+15s/move increment**. Winning after trailing earns **2x ELO**.
+- **Configurable Hints:** Start menu includes a **"Show Legal Move Dots"** toggle (translucent charcoal dots when enabled; zero red capture target rings on enemy pieces).
 
-### 4. Vibrant, Tactile Live Gameplay Board (No Mid-Game Rating Clutter)
-- **Visual Consistency & Vibrant Palette:**
-  - Pitch-black canvas (`#0b0d0e`), elevated charcoal HUD cards (`#181b1e`), vibrant contrasting board squares (e.g., rich lavender-slate `#8e83a8` and crisp off-white `#dcdbe2` or emerald/cream theme), and high-contrast lime-green (`#a8e063`) active/accent indicators.
-- **Crisp Vector Chess Pieces:**
-  - Render proper illustrated SVG chess piece images/icons (never ASCII or Unicode font glyphs) with subtle drop shadows for depth and clarity on mobile screens.
-- **Clear Tactical Visual Cues:**
-  - **Previous Move Highlight:** Distinct vibrant highlight (e.g., emerald/olive tint `#5b8c5a` or warm amber tint) on **both** the origin square and destination square of the last played move.
-  - **Selected Piece & Legal Moves:** Clear selection glow on the active piece, tactile dots on empty legal destination squares, and ring highlights on capturable enemy pieces.
-  - **Check Alert:** Subtle red radial glow under the King's square when in Check.
-- **Clean HUD:** Display player/bot clocks, captured pieces & material delta (`+2`), move counter (`Move X / 20`), and Resign button. Keep move quality ratings (`Best`, `Blunder`, etc.) strictly out of live play so focus stays 100% on the board.
+### 4. Tournament Board Aesthetics, Check/Mate Feedback & Two-Step Post-Game Flow
+- **Original `sudo-chess` Palette:** Pitch-black canvas (`#0b0d0e`), elevated charcoal cards (`#181b1e`), Warm Sandstone (`#9e9383`) & Alabaster (`#eae6df`) tournament board squares, warm amber last-move highlights (`#e8da8e` / `#c2b063`), and electric cyan (`#38bdf8`) tactical accents.
+- **Check & Checkmate Board Indicators:**
+  - **Check:** When either King is in check (`chess.in_check()`), highlight the King's square with a high-contrast crimson border and inner red glow.
+  - **Checkmate:** When checkmate occurs (`chess.in_checkmate()`), topple/rotate the defeated King `90deg` on a crimson square and pause `1.2s` so the player sees the checkmate before opening the Post-Match Summary screen.
+- **Two-Step Post-Match Flow:**
+  1. **Step 1 — Match Outcome & Points Summary Screen (`#screen-result`):** Opens immediately upon game end, displaying the match outcome (`YOU WON` / `YOU LOST` / `DRAW` + reason), **ELO points gained or lost** (with `2x Clutch Comeback` highlight when applicable, or `Unrated Historical Match` in GM mode), updated **Daily Tactical IQ** score, and two primary buttons: **`REVIEW THE GAME`** and **`PLAY AGAIN`**.
+  2. **Step 2 — Move-by-Move Review Screen (`#screen-review`):** Opens when tapping **`REVIEW THE GAME`**. Classifies each played move into authentic tactical tiers (**`GM Move !!`**, **`Awesome !`**, **`Great`**, **`Best`**, **`Slight Miss`**, **`Blunder`**) based on evaluation/tactical impact rather than static mock labels, with `?` best-move SVG arrow overlay, floating square badges, and `< X / Y MOVES >` stepper.
 
-### 5. Post-Game Review UI Layout (Mobile-First Dark Theme)
-- **Top Header Bar:**
-  - Home button (left), bold Match Outcome (`YOU WON` / `OVERTIME STEAL` / `YOU LOST`) + blue Accuracy Pill (`100%`) (center), and Share button (right).
-- **Move-Quality Tally & Active Move Cards:**
-  - Horizontal dark pill summarizing move-rating counts with colored icons (`Brilliant`, `Best`, `Good`, `Inaccuracy`, `Blunder`).
-  - Active Move Detail Card displaying the selected move's classification (`★ Best YOU`), the engine's position assessment on the right (`DRAW / Equal` or `+2.1 / Winning`), a **`?` Show Best Move** button that renders an SVG arrow on the board, and a move-share icon.
-- **Board & Floating Square Badges:**
-  - Shares the exact same vibrant board, vector SVG pieces, and previous-move square highlights as live gameplay, plus a **floating circular rating badge** (e.g., green star) pinned to the top-right corner of the destination square.
-- **Bottom Navigation Controls:**
-  - Large thumb-friendly `<` and `>` stepper buttons flanking **`X / Y MOVES`**, anchored above a full-width lime-green **`PLAY AGAIN`** button.
-- **ELO Update:** Calculate and update player ELO weighted by move accuracy and match result (including 2x Clutch Comeback bonus).
+## P1 Requirements (Stats Dashboard & Daily Tactical IQ)
 
-## Product Roadmap (Parking Lot — Do Not Build in P0)
-- **P1 (Learning Mode & Tactical Dashboard):**
-  - *"Replay From Blunder"* mode allowing players to re-enter lost games from their critical mistake with visual hint arrows.
-  - Local stats dashboard tracking ELO progression, move accuracy %, and detected tactical motifs (Forks, Pins, Discovered Checks, Sacrifices).
-- **P2 (Twist Modes & Cosmetics):**
-  - Non-classic arcade menu featuring **Bounty / Hot-Zone** mode (with Capture-Evolves and Fog of War planned later).
-  - Cosmetic unlock store (board themes, piece sets, sound packs) funded by match points.
-- **P3 (Online Multiplayer & Economy):**
-  - User accounts, cloud profile sync, real-time PvP matchmaking (`+/- 100 ELO`), and optional entry-point/reward mechanics.
+### 5. Clutch Rewind Dashboard & Daily Tactical IQ
+- **Accessible from Start Menu (`Stats & Daily IQ` button) & Post-Match Summary:**
+  - **Hero Rating & Sparkline Card:** Displays current ELO, net rating delta, and a smooth SVG area/line sparkline charting rating progression across played games.
+  - **Daily Tactical IQ Card (Rolling Today's Games):**
+    - Computes a **Daily Tactical IQ** score (scale `80`–`165`) based on today's games: weighted from move accuracy %, brilliant/best move density, blunder avoidance, and clutch overtime conversions, paired with a daily trend badge (`+6 IQ today`).
+  - **2x2 Milestone Stat Grid:**
+    1. **Checkmates** (total checkmate wins)
+    2. **Flawless Games** (games won with 0 blunders and 0 inaccuracies)
+    3. **Brilliant Moves** (total `GM Move !!` / brilliant moves found)
+    4. **Games Played** (total completed matches)
+  - **Share Card Action:** One-tap `SHARE YOUR CLUTCH STATS` button copying a clean formatted summary (or Web Share API on mobile) of Rating, Daily Tactical IQ, and milestones.
+
+## P1.5 Requirements (Onboarding, Pacing & Distinct Game Modes)
+
+### 6. Smooth Human-Paced Stockfish Execution & Strict Turn Indicator
+- **Natural Thinking Delay:** Stockfish waits `1000ms–1500ms` (randomized) before replying.
+- **Strict `"Thinking..."` Badge Lifecycle:** The `"Thinking..."` status badge is shown **only** while Stockfish is actively computing a move and is immediately hidden/cleared as soon as Stockfish executes its move or when it is the player's turn.
+- **Sliding Piece Animation:** Animate a `280ms ease-out` smooth slide of the moving piece from `fromSquare` to `toSquare` before committing the updated board render, ensuring all pieces remain 100% visible regardless of board orientation.
+
+### 7. Lightweight Player Setup & Profile Badge (No Password Wall)
+- **First-Time Onboarding Screen:** When no player profile exists in `localStorage`, show a clean dark-slate **Player Setup** card where the user sets their **Display Name / Handle** (defaults to `"Player"`) and chooses their **Starting Skill Bracket** (`Beginner 200`, `Intermediate 700`, `Advanced 1500`, `GM 2000`) once.
+- **Start Menu Profile Pill:** Display an editable profile pill (Player Name + Current ELO + Bracket) at the top of the Start Menu instead of repeating the 4-button skill selector before every game.
+
+### 8. Crisp "How to Win" Rules Card / Modal
+- **One-Tap Rules Sheet:** Provide a compact **`How to Win`** button on the Start Menu that opens a scannable 3-point overlay:
+  1. **Checkmate or Flag Fall:** Win by checkmate or outlast your opponent within your **3-minute Blitz** clock.
+  2. **Move-20 Lead Check:** At **Move 15**, the vertical bar turns crimson for the final 5 moves. At **Move 20**, holding a clear material advantage wins instantly.
+  3. **Sudden-Death Overtime:** If Move 20 ends tied or unstable, Overtime begins (**+15s bonus + 15s/move**). Winning after trailing awards **2x ELO**.
+
+### 9. Two Distinct Game Modes: "Tactical Blitz" vs. "Play as Grandmaster"
+- **Mode Switcher Tabs on Start Menu:** Replace the old GM checkbox with a dedicated 2-tab mode selector:
+  1. **Tactical Blitz:** Procedural equal-weight middlegames and endgames calibrated to the player's profile skill bracket, with randomized White/Black side assignment.
+  2. **Play as Grandmaster:** Step directly into iconic historical games (e.g., *Kasparov vs. Topalov 1999*, *Fischer vs. Spassky 1972*, *Carlsen vs. Caruana 2018*, *Tal vs. Botvinnik 1960*). Skill bracket selection is bypassed, the player is automatically assigned the featured GM's exact side/color (e.g., `"Play as Kasparov (White)"`), the match title and historical context banner display above the board, and Stockfish plays at master-level resistance.
+
+## Product Roadmap (Parking Lot — Future Phases)
+- **P2 (Replay From Blunder & Twist Modes):** Re-enter any lost game from your critical mistake with best-move arrows enabled; add non-classic arcade mode (**Bounty / Hot-Zone**).
+- **P3 (Online Multiplayer):** User accounts, cloud sync, and real-time PvP matchmaking (`+/- 100 ELO`).
 
 ## Engineering & Coding Guidelines
-- Keep the chess rules engine (`rules.js`), procedural FEN generator (`generator.js`), Stockfish worker wrapper (`engine.js`), clock/overtime state machine (`matchState.js`), and UI rendering (`ui.js`) in separate, modular files.
-- Design UI mobile-first (touch-friendly tap-to-move and drag-to-move, responsive layout for portrait phones and landscape desktop).
-- Keep code clean, well-commented, and free of unnecessary external frameworks in P0.
+- Keep chess rules (`chess.js`), FEN generation (`generator.js`), Stockfish wrapper (`engine.js`), clock/overtime state (`matchState.js`), persistent profile/stats/IQ (`statsStore.js`), UI rendering (`ui.js`), and wiring (`main.js`) in clean, modular files.
+- Design UI mobile-first (touch-friendly tap-to-move, responsive portrait layout).

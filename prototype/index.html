@@ -10,6 +10,30 @@
 <body>
     <div id="app" class="app-container">
         
+        <!-- --- PLAYER SETUP SCREEN (FIRST LAUNCH / EDIT) --- -->
+        <div id="screen-setup" class="screen">
+            <header class="menu-header">
+                <div class="logo-badge">SUDO CHESS</div>
+                <h1>Player Setup</h1>
+                <p class="subtitle">Set your handle and starting bracket once.</p>
+            </header>
+
+            <div class="menu-card setup-card">
+                <label class="setup-label" for="setup-name-input">Display Name / Handle</label>
+                <input id="setup-name-input" class="setup-input" type="text" maxlength="20" placeholder="Player" value="Player">
+
+                <div class="section-title" style="margin-top: 16px;">Starting Skill Bracket</div>
+                <div class="skill-grid" id="setup-skill-grid">
+                    <button class="skill-btn" data-elo="200" data-level="Beginner">Beginner 200</button>
+                    <button class="skill-btn active" data-elo="700" data-level="Intermediate">Intermediate 700</button>
+                    <button class="skill-btn" data-elo="1500" data-level="Advanced">Advanced 1500</button>
+                    <button class="skill-btn" data-elo="2000" data-level="GM">GM 2000</button>
+                </div>
+
+                <button id="save-profile-btn" class="primary-btn" style="margin-top: 16px;">SAVE &amp; CONTINUE</button>
+            </div>
+        </div>
+
         <!-- --- START MENU SCREEN --- -->
         <div id="screen-menu" class="screen active">
             <header class="menu-header">
@@ -18,20 +42,30 @@
                 <p class="subtitle">Skip openings. Start from balanced middlegames.</p>
             </header>
 
-            <div class="menu-card">
-                <div class="section-title">Select Skill Bracket</div>
-                <div class="skill-grid" id="skill-grid">
-                    <button class="skill-btn" data-elo="200" data-level="Beginner">Beginner 200</button>
-                    <button class="skill-btn active" data-elo="700" data-level="Intermediate">Intermediate 700</button>
-                    <button class="skill-btn" data-elo="1500" data-level="Advanced">Advanced 1500</button>
-                    <button class="skill-btn" data-elo="2000" data-level="Grandmaster">GM 2000</button>
+            <!-- Compact Editable Profile Badge -->
+            <button id="profile-badge" class="profile-badge" type="button" title="Edit Profile">
+                <div class="profile-badge-left">
+                    <span class="profile-avatar">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                    <span id="badge-player-name" class="profile-name">Player</span>
                 </div>
+                <div class="profile-badge-right">
+                    <span id="badge-player-elo" class="profile-elo">700 ELO</span>
+                    <span id="badge-player-bracket" class="profile-bracket">Intermediate</span>
+                    <span class="profile-edit-hint">Edit</span>
+                </div>
+            </button>
+
+            <div class="menu-card">
+                <!-- 2-Tab Mode Switcher -->
+                <div class="mode-tabs" role="tablist">
+                    <button id="tab-tactical-blitz" class="mode-tab active" data-mode="blitz" type="button">Tactical Blitz</button>
+                    <button id="tab-gm-mode" class="mode-tab" data-mode="gm" type="button">Play as Grandmaster</button>
+                </div>
+                <p id="mode-description" class="mode-desc">Balanced middlegames calibrated to your ELO with randomized White/Black sides.</p>
 
                 <div class="mode-selection" style="display: flex; flex-direction: column; gap: 10px;">
-                    <label class="checkbox-label">
-                        <input type="checkbox" id="gm-mode-toggle">
-                        <span>GM Historical Mode</span>
-                    </label>
                     <label class="checkbox-label">
                         <input type="checkbox" id="move-hints-toggle" checked>
                         <span>Show Legal Move Dots</span>
@@ -39,20 +73,38 @@
                 </div>
 
                 <button id="start-match-btn" class="primary-btn">START MATCH</button>
+                <div class="menu-secondary-row">
+                    <button id="open-stats-btn" class="secondary-btn" type="button">Stats &amp; Daily IQ</button>
+                    <button id="how-to-win-btn" class="secondary-btn outline-btn" type="button">How to Win</button>
+                </div>
             </div>
         </div>
 
         <!-- --- LIVE MATCH SCREEN --- -->
         <div id="screen-match" class="screen">
-            <!-- Opponent Header -->
-            <div class="match-header">
-                <div class="player-info">
-                    <span class="avatar" aria-label="Bot">
-                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
-                    </span>
-                    <span id="opponent-name" class="name">Stockfish (700)</span>
+            <!-- GM Historical Match Banner -->
+            <div id="gm-match-banner" class="gm-match-banner hidden">
+                <span id="gm-banner-title" class="gm-banner-title">Kasparov vs. Topalov (1999)</span>
+                <span id="gm-banner-sub" class="gm-banner-sub">Play as Kasparov (White)</span>
+            </div>
+
+            <!-- Opponent (Stockfish) Header + Opponent's Captures -->
+            <div class="opponent-zone">
+                <div class="match-header" style="margin-bottom: 6px;">
+                    <div class="player-info">
+                        <span class="avatar" aria-label="Bot">
+                            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+                        </span>
+                        <span id="opponent-name" class="name">Stockfish (700)</span>
+                        <span id="opponent-thinking" class="thinking-badge hidden">Thinking...</span>
+                    </div>
+                    <span id="live-elo-badge" class="live-elo-badge">ELO 700</span>
+                    <div class="clock-container" id="opponent-clock">03:00</div>
                 </div>
-                <div class="clock-container" id="opponent-clock">03:00</div>
+                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                    <div id="captured-top" class="captured-pieces"></div>
+                    <div id="material-delta-top" class="delta"></div>
+                </div>
             </div>
 
             <!-- Match Notification Banner -->
@@ -60,17 +112,25 @@
                 <span id="banner-text">5 MOVES REMAINING</span>
             </div>
 
-            <!-- Central Board Area -->
-            <div class="board-container">
-                <div id="chess-board" class="chess-board"></div>
-                <svg id="arrow-svg" class="arrow-svg"></svg>
+            <!-- Central Board Area + Vertical Move Progress Bar -->
+            <div class="board-stage" style="display: flex; align-items: stretch; gap: 8px; width: 100%;">
+                <div class="board-container" style="flex: 1;">
+                    <div id="chess-board" class="chess-board"></div>
+                    <svg id="arrow-svg" class="arrow-svg"></svg>
+                </div>
+                <div class="move-rail-wrapper" aria-label="Move Progress">
+                    <span id="move-rail-label" class="move-rail-label">1/20</span>
+                    <div id="move-rail-track" class="move-rail-track">
+                        <div id="move-rail-fill" class="move-rail-fill" style="height: 5%;"></div>
+                    </div>
+                </div>
             </div>
 
-            <!-- Player Info & Captured -->
-            <div class="match-footer" style="margin-top: 12px;">
-                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                    <div id="captured-top" class="captured-pieces"></div>
-                    <div id="material-delta-top" class="delta"></div>
+            <!-- Player (You) Info & Player's Captures -->
+            <div class="match-footer" style="margin-top: 10px;">
+                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                    <div id="captured-bottom" class="captured-pieces"></div>
+                    <div id="material-delta-bottom" class="delta"></div>
                 </div>
                 <div class="match-header" style="margin-bottom: 0;">
                     <div class="player-info">
@@ -81,10 +141,6 @@
                     </div>
                     <div class="clock-container" id="player-clock">03:00</div>
                 </div>
-                <div class="captured-row" style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
-                    <div id="captured-bottom" class="captured-pieces"></div>
-                    <div id="material-delta-bottom" class="delta"></div>
-                </div>
             </div>
 
             <div class="match-actions" style="margin-top: auto; display: flex; gap: 10px;">
@@ -93,7 +149,33 @@
             </div>
         </div>
 
-        <!-- --- POST-GAME REVIEW SCREEN --- -->
+        <!-- --- STEP 1: POST-MATCH SUMMARY SCREEN --- -->
+        <div id="screen-result" class="screen">
+            <div class="result-summary-card">
+                <div id="summary-outcome-title" class="result-outcome-title win">YOU WON</div>
+                <div id="summary-reason-pill" class="result-reason-pill">Checkmate</div>
+
+                <div class="result-metrics-grid">
+                    <div class="result-metric-box">
+                        <div class="result-metric-label">RATING</div>
+                        <div id="summary-elo-value" class="result-metric-value">724 ELO</div>
+                        <div id="summary-elo-delta" class="result-metric-sub">+24 ELO</div>
+                    </div>
+                    <div class="result-metric-box">
+                        <div class="result-metric-label">DAILY TACTICAL IQ</div>
+                        <div id="summary-iq-value" class="result-metric-value">112 IQ</div>
+                        <div id="summary-iq-delta" class="result-metric-sub">+12 today</div>
+                    </div>
+                </div>
+
+                <div class="result-actions-stack">
+                    <button id="summary-review-btn" class="primary-btn">REVIEW THE GAME</button>
+                    <button id="summary-play-again-btn" class="secondary-btn">PLAY AGAIN</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- --- STEP 2: POST-GAME REVIEW SCREEN --- -->
         <div id="screen-review" class="screen">
             <!-- Top Header Bar -->
             <div class="review-top-bar">
@@ -140,21 +222,114 @@
 
             <!-- Bottom Navigation Stepper -->
             <div class="stepper-container">
-                <button id="rev-prev-btn" class="stepper-btn"> &lt; </button>
+                <button id="rev-prev-btn" class="stepper-btn">&lt;</button>
                 <span id="rev-move-indicator" class="stepper-text">1 / 14 MOVES</span>
-                <button id="rev-next-btn" class="stepper-btn"> &gt; </button>
+                <button id="rev-next-btn" class="stepper-btn">&gt;</button>
             </div>
 
             <button id="play-again-btn" class="play-again-full">PLAY AGAIN</button>
         </div>
 
+        <!-- --- CLUTCH REWIND & DAILY TACTICAL IQ DASHBOARD --- -->
+        <div id="screen-stats" class="screen">
+            <div class="stats-top-bar">
+                <button id="stats-back-btn" class="icon-btn-circle" aria-label="Back to Menu">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                </button>
+                <div class="stats-header-title">Clutch Rewind</div>
+                <div style="width: 38px;"></div>
+            </div>
+
+            <!-- Hero Rating & Sparkline Card -->
+            <div class="stats-card hero-elo-card">
+                <div class="stats-card-top">
+                    <div>
+                        <div class="stats-label">CURRENT RATING</div>
+                        <div class="stats-elo-row">
+                            <span id="stats-current-elo" class="stats-hero-value">700</span>
+                            <span id="stats-elo-delta" class="stats-delta-pill positive">+0</span>
+                        </div>
+                    </div>
+                    <div class="stats-badge-cyan">BLITZ</div>
+                </div>
+                <div class="sparkline-wrapper">
+                    <svg id="elo-sparkline-svg" class="elo-sparkline-svg" viewBox="0 0 300 80" preserveAspectRatio="none"></svg>
+                </div>
+            </div>
+
+            <!-- Daily Tactical IQ Card -->
+            <div class="stats-card iq-card">
+                <div class="stats-card-top">
+                    <div>
+                        <div class="stats-label">DAILY TACTICAL IQ</div>
+                        <div class="stats-elo-row">
+                            <span id="stats-daily-iq" class="stats-hero-value">100</span>
+                            <span class="stats-iq-unit">IQ</span>
+                            <span id="stats-iq-delta" class="stats-delta-pill cyan">+0 today</span>
+                        </div>
+                    </div>
+                    <div id="stats-today-games" class="stats-sub-pill">0 games today</div>
+                </div>
+                <p class="stats-iq-desc">Rolling tactical accuracy, brilliant density &amp; clutch overtime conversions.</p>
+            </div>
+
+            <!-- 2x2 Milestone Grid -->
+            <div class="milestone-grid">
+                <div class="milestone-card">
+                    <div class="milestone-value" id="stat-checkmates">0</div>
+                    <div class="milestone-label">Checkmates</div>
+                </div>
+                <div class="milestone-card">
+                    <div class="milestone-value" id="stat-flawless">0</div>
+                    <div class="milestone-label">Flawless Games</div>
+                </div>
+                <div class="milestone-card">
+                    <div class="milestone-value cyan-text" id="stat-brilliant">0</div>
+                    <div class="milestone-label">Brilliant Moves</div>
+                </div>
+                <div class="milestone-card">
+                    <div class="milestone-value" id="stat-games-played">0</div>
+                    <div class="milestone-label">Games Played</div>
+                </div>
+            </div>
+
+            <button id="share-stats-btn" class="share-stats-btn">SHARE YOUR CLUTCH STATS</button>
+            <div id="share-feedback" class="share-feedback hidden">Copied to clipboard!</div>
+        </div>
+
+        <!-- --- HOW TO WIN MODAL --- -->
+        <div id="how-to-win-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="how-to-win-title">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h2 id="how-to-win-title">How to Win</h2>
+                    <button id="close-how-to-win-btn" class="icon-btn-circle" aria-label="Close">&times;</button>
+                </div>
+                <ul class="how-to-win-list">
+                    <li>
+                        <strong>1. 3-Min Blitz &amp; Checkmate</strong>
+                        <span>Win by checkmate or outlast your opponent within your 3-minute Blitz clock.</span>
+                    </li>
+                    <li>
+                        <strong>2. Move-15 Clutch &amp; Move-20 Lead Check</strong>
+                        <span>At Move 15, the rail turns crimson. At Move 20, holding a clear material lead wins instantly.</span>
+                    </li>
+                    <li>
+                        <strong>3. Sudden-Death Overtime</strong>
+                        <span>If Move 20 is tied or unstable, Overtime begins (+15s bonus + 15s/move). Comeback wins earn <strong>2x ELO</strong>.</span>
+                    </li>
+                </ul>
+                <button id="got-it-btn" class="primary-btn" style="margin-top: 14px;">GOT IT</button>
+            </div>
+        </div>
+
     </div>
 
-    <!-- Modular Script Imports -->
-    <script src="js/generator.js"></script>
-    <script src="js/engine.js"></script>
-    <script src="js/matchState.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/main.js"></script>
+<!-- Modular Script Imports -->
+    <script src="js/statsStore.js?v=6"></script>
+    <script src="js/generator.js?v=6"></script>
+    <script src="js/engine.js?v=6"></script>
+    <script src="js/matchState.js?v=6"></script>
+    <script src="js/ui.js?v=6"></script>
+    <script src="js/main.js?v=6"></script>
 </body>
 </html>

@@ -19,6 +19,23 @@ const MatchState = (() => {
     let onWarningCallback = null;
     let onOvertimeCallback = null;
 
+    function updateMoveRail() {
+        const label = document.getElementById('move-rail-label');
+        const track = document.getElementById('move-rail-track');
+        const fill = document.getElementById('move-rail-fill');
+        if (!label || !track || !fill) return;
+
+        const isClutch = moveCount >= 15 || isOvertime;
+        const pct = isOvertime ? 100 : Math.min(100, Math.max(5, (moveCount / 20) * 100));
+
+        label.textContent = isOvertime ? 'OT' : `${Math.min(moveCount, 20)}/20`;
+        fill.style.height = `${pct}%`;
+
+        label.classList.toggle('danger', isClutch);
+        track.classList.toggle('danger', isClutch);
+        fill.classList.toggle('danger', isClutch);
+    }
+
     function init(fen, botEloRating, userEloRating) {
         chessInstance = new Chess(fen);
         whiteTime = 180;
@@ -32,6 +49,7 @@ const MatchState = (() => {
         gameHistory = [];
         moveClassifications = [];
         stopClock();
+        updateMoveRail();
     }
 
     function startClock(tickCallback, flagFallCallback) {
@@ -78,6 +96,7 @@ const MatchState = (() => {
         if (currentTurn === 'w') {
             moveCount++;
         }
+        updateMoveRail();
     }
 
     /**
@@ -145,18 +164,16 @@ const MatchState = (() => {
 
         // Move-20 Lead Check & Sudden-Death Overtime
         if (moveCount >= 20 && !isOvertime) {
-            // Check if regulation completed (after Black's 20th move or White's 20th if applicable)
             const material = getMaterialScore(chessInstance);
             
-            // If material is tied or close (or stockfish eval suggests comeback possibility), trigger Sudden-Death Overtime
             if (Math.abs(material) <= 1) {
                 isOvertime = true;
                 whiteTime += 15;
                 blackTime += 15;
+                updateMoveRail();
                 if (onOvertimeCallback) onOvertimeCallback('UNSTABLE LEAD: SUDDEN DEATH OVERTIME (+15s added + 15s increment)!');
                 return { status: 'overtime', message: 'Sudden Death Overtime Triggered' };
             } else {
-                // Stable lead win for material leader
                 isGameOver = true;
                 stopClock();
                 const winner = material > 0 ? 'w' : 'b';
@@ -181,7 +198,6 @@ const MatchState = (() => {
      * Calculate ELO change with 2x comeback multiplier
      */
     function calculateEloChange(result, isComeback = false) {
-        // Standard Elo delta formula
         const K = 32;
         const expectedScore = 1 / (1 + Math.pow(10, (botElo - playerElo) / 400));
         let actualScore = 0.5; // Draw

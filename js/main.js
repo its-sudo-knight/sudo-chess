@@ -501,7 +501,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         // Prepare Step 2: Review Screen (#screen-review)
         reviewChess = new Chess(currentMatchFen);
-        reviewCurrentIndex = reviewHistory.length - 1;
+        reviewCurrentIndex = reviewHistory.length > 0 ? 0 : -1;
 
         const resultText = document.getElementById('result-text');
         resultText.textContent = outcome === 'win' ? 'YOU WON' : (outcome === 'loss' ? 'YOU LOST' : 'DRAW');

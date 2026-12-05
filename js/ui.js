@@ -15,6 +15,9 @@ const ChessUI = (() => {
     let reviewMode = false;
     let floatingBadgeData = null;
 
+    // Per-board cached DOM state for zero-flicker in-place updates
+    const boardStateCache = {};
+
     function isMoveHintsEnabled() {
         const toggle = document.getElementById('move-hints-toggle');
         return toggle ? toggle.checked : true;
@@ -29,21 +32,9 @@ const ChessUI = (() => {
         // Material & missing pieces are computed directly from the live board state
     }
 
-    function renderBoard(chess, boardElementId, interactive = true, onMove = null) {
-        if (onMove) onMoveMadeCallback = onMove;
-        const boardEl = document.getElementById(boardElementId);
-        if (!boardEl) return;
-
+    function buildBoardDOM(boardEl, boardElementId, isFlipped) {
         boardEl.innerHTML = '';
-        const board = chess.board();
-        const showHints = isMoveHintsEnabled();
-        const isFlipped = playerColor === 'b';
-
-        if (boardElementId === 'chess-board') {
-            const svg = document.getElementById('arrow-svg');
-            if (svg) svg.innerHTML = '';
-        }
-
+        const squares = {};
         const fileNames = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
         const rankNames = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
@@ -51,66 +42,124 @@ const ChessUI = (() => {
             for (let colIdx = 0; colIdx < 8; colIdx++) {
                 const r = isFlipped ? 7 - rowIdx : rowIdx;
                 const c = isFlipped ? 7 - colIdx : colIdx;
+                const squareName = fileNames[c] + rankNames[r];
+                const isLight = (r + c) % 2 === 0;
 
                 const squareEl = document.createElement('div');
-                const isLight = (r + c) % 2 === 0;
                 squareEl.className = `square ${isLight ? 'light' : 'dark'}`;
-
-                const squareName = fileNames[c] + rankNames[r];
                 squareEl.dataset.square = squareName;
+                squareEl.dataset.baseClass = squareEl.className;
 
-                // 1. Last Move (Origin + Destination)
-                if (lastMove && (lastMove.from === squareName || lastMove.to === squareName)) {
-                    squareEl.classList.add('last-move');
-                }
-
-                if (selectedSquare === squareName) {
-                    squareEl.classList.add('selected');
-                }
-
-                // 2. Legal Move Indicators
-                if (showHints) {
-                    const legalMatch = legalMoves.find(m => m.to === squareName);
-                    if (legalMatch) {
-                        const dot = document.createElement('div');
-                        dot.className = 'legal-dot';
-                        squareEl.appendChild(dot);
+                squareEl.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const cache = boardStateCache[boardElementId];
+                    if (cache && cache.interactive && cache.chess) {
+                        handleSquareClick(squareName, cache.chess);
                     }
-                }
-
-                // 3. Render Piece SVG
-                const piece = board[r][c];
-                if (piece) {
-                    const img = document.createElement('img');
-                    const key = piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase();
-                    img.src = pieceBaseUrl + pieceImages[key];
-                    img.className = 'piece-img';
-
-                    if (piece.type === 'k' && piece.color === chess.turn()) {
-                        if (chess.in_check()) {
-                            squareEl.classList.add('in-check');
-                        }
-                        if (chess.in_checkmate()) {
-                            img.classList.add('checkmated-king');
-                        }
-                    }
-
-                    squareEl.appendChild(img);
-                }
-
-                // 4. Floating Rating Badge (Review Mode Only)
-                if (reviewMode && floatingBadgeData && floatingBadgeData.square === squareName) {
-                    const badge = document.createElement('div');
-                    badge.className = 'rating-badge';
-                    badge.textContent = getBadgeSymbol(floatingBadgeData.type);
-                    squareEl.appendChild(badge);
-                }
-
-                if (interactive) {
-                    squareEl.addEventListener('click', () => handleSquareClick(squareName, chess));
-                }
+                });
 
                 boardEl.appendChild(squareEl);
+                squares[squareName] = { el: squareEl, r, c };
+            }
+        }
+
+        boardStateCache[boardElementId] = {
+            isFlipped,
+            squares,
+            chess: null,
+            interactive: false
+        };
+        return boardStateCache[boardElementId];
+    }
+
+    function renderBoard(chess, boardElementId, interactive = true, onMove = null) {
+        if (onMove) onMoveMadeCallback = onMove;
+        const boardEl = document.getElementById(boardElementId);
+        if (!boardEl) return;
+
+        const isFlipped = playerColor === 'b';
+        let cache = boardStateCache[boardElementId];
+        if (!cache || cache.isFlipped !== isFlipped || boardEl.children.length !== 64) {
+            cache = buildBoardDOM(boardEl, boardElementId, isFlipped);
+        }
+
+        cache.chess = chess;
+        cache.interactive = interactive;
+
+        if (boardElementId === 'chess-board') {
+            const svg = document.getElementById('arrow-svg');
+            if (svg) svg.innerHTML = '';
+        }
+
+        const board = chess.board();
+        const showHints = isMoveHintsEnabled();
+        const inCheck = chess.in_check();
+        const inCheckmate = chess.in_checkmate();
+        const activeTurn = chess.turn();
+
+        for (const [squareName, sq] of Object.entries(cache.squares)) {
+            const squareEl = sq.el;
+            const { r, c } = sq;
+            const piece = board[r][c];
+
+            // 1. Update square classes in place
+            const isLastMove = lastMove && (lastMove.from === squareName || lastMove.to === squareName);
+            const isSelected = selectedSquare === squareName;
+            const isCheckedKing = inCheck && piece && piece.type === 'k' && piece.color === activeTurn;
+
+            squareEl.classList.toggle('last-move', Boolean(isLastMove));
+            squareEl.classList.toggle('selected', isSelected);
+            squareEl.classList.toggle('in-check', Boolean(isCheckedKing));
+
+            // 2. Update legal move dot in place
+            const hasLegalDot = showHints && legalMoves.some(m => m.to === squareName);
+            let dotEl = squareEl.querySelector('.legal-dot');
+            if (hasLegalDot && !dotEl) {
+                dotEl = document.createElement('div');
+                dotEl.className = 'legal-dot';
+                squareEl.appendChild(dotEl);
+            } else if (!hasLegalDot && dotEl) {
+                dotEl.remove();
+            }
+
+            // 3. Update piece <img> in place (never recreate unchanged pieces)
+            const expectedKey = piece ? (piece.color === 'w' ? piece.type.toUpperCase() : piece.type.toLowerCase()) : '';
+            const expectedSrc = expectedKey ? (pieceBaseUrl + pieceImages[expectedKey]) : '';
+            const isMatedKing = Boolean(inCheckmate && piece && piece.type === 'k' && piece.color === activeTurn);
+
+            let imgEl = squareEl.querySelector('.piece-img');
+            if (expectedKey) {
+                if (!imgEl) {
+                    imgEl = document.createElement('img');
+                    imgEl.className = 'piece-img';
+                    imgEl.dataset.pieceKey = expectedKey;
+                    imgEl.src = expectedSrc;
+                    squareEl.appendChild(imgEl);
+                } else if (imgEl.dataset.pieceKey !== expectedKey) {
+                    imgEl.dataset.pieceKey = expectedKey;
+                    imgEl.src = expectedSrc;
+                }
+                imgEl.style.transition = '';
+                imgEl.style.transform = '';
+                imgEl.style.zIndex = '';
+                imgEl.classList.toggle('checkmated-king', isMatedKing);
+            } else if (imgEl) {
+                imgEl.remove();
+            }
+
+            // 4. Update floating rating badge in place (Review Mode Only)
+            const showBadge = reviewMode && floatingBadgeData && floatingBadgeData.square === squareName;
+            let badgeEl = squareEl.querySelector('.rating-badge');
+            if (showBadge) {
+                const symbol = getBadgeSymbol(floatingBadgeData.type);
+                if (!badgeEl) {
+                    badgeEl = document.createElement('div');
+                    badgeEl.className = 'rating-badge';
+                    squareEl.appendChild(badgeEl);
+                }
+                badgeEl.textContent = symbol;
+            } else if (badgeEl) {
+                badgeEl.remove();
             }
         }
 

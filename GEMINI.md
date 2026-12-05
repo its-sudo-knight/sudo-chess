@@ -4,11 +4,11 @@
 A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer built for mobile-first offline play (installable PWA on Android, iOS, and Desktop, with native Capacitor APK packaging deferred to a later release). Players skip repetitive openings and jump straight into balanced, asymmetric equal-material positions under Blitz clock pressure and a Move-20 Sudden-Death Lead Check.
 
 ## Tech Stack & Architecture
-- **Stage 1 (Current — Offline Installable PWA inside `/prototype`):** Modular HTML5, CSS3, and JavaScript using `localStorage` for offline persistence of player profile, stats, ELO history, and match records, plus a Web App Manifest (`manifest.json`), locally bundled vendor assets (`/prototype/vendor/`), and a Cache-First Service Worker (`sw.js`) deployed over HTTPS via GitHub Pages.
+- **Stage 1 (Current — Offline Installable PWA inside `/prototype` and root):** Modular HTML5, CSS3, and JavaScript using `localStorage` for offline persistence of player profile, stats, ELO history, and match records, plus a Web App Manifest (`manifest.json`), locally bundled vendor assets (`/vendor/`), and a Cache-First Service Worker (`sw.js`) deployed over HTTPS via GitHub Pages.
   - **Rule Validation:** Local `chess.min.js` (legal moves, check, checkmate, stalemate, threefold repetition, insufficient material).
   - **Engine & AI:** Local `stockfish.js` (WebAssembly) for calibrated bot opponents, position fairness validation, Move-20 "Unstable Lead" evaluation, and post-game move analysis.
-  - **Board & Pieces:** Locally bundled Cburnett vector SVG chess piece images inside `/prototype/vendor/pieces/` (never external CDN links or ASCII text symbols) and sleek monochrome vector UI icons.
-- **Stage 2 (Deferred — Native Wrapper):** Package the `/prototype` web codebase via **Capacitor** (Android `.apk`/`.aab`) via GitHub Actions cloud builds when ready for Play Store / sideload distribution.
+  - **Board & Pieces:** Locally bundled Cburnett vector SVG chess piece images inside `/vendor/pieces/` (never external CDN links or ASCII text symbols) and sleek monochrome vector UI icons.
+- **Stage 2 (Deferred — Native Wrapper):** Package the web codebase via **Capacitor** (Android `.apk`/`.aab`) via GitHub Actions cloud builds when ready for Play Store / sideload distribution.
 
 ## P0 Requirements (Core Gameplay & Visuals)
 
@@ -41,7 +41,7 @@ A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer bu
   - **Checkmate:** When checkmate occurs (`chess.in_checkmate()`), topple/rotate the defeated King `90deg` on a crimson square and pause `1.2s` so the player sees the checkmate before opening the Post-Match Summary screen.
 - **Two-Step Post-Match Flow:**
   1. **Step 1 — Match Outcome & Points Summary Screen (`#screen-result`):** Opens immediately upon game end, displaying the match outcome (`YOU WON` / `YOU LOST` / `DRAW` + reason), **ELO points gained or lost** (with `2x Clutch Comeback` highlight when applicable, or `Unrated Historical Match` in GM mode), updated **Daily Tactical IQ** score, and two primary buttons: **`REVIEW THE GAME`** and **`PLAY AGAIN`**.
-  2. **Step 2 — Move-by-Move Review Screen (`#screen-review`):** Opens when tapping **`REVIEW THE GAME`**. Classifies each played move into authentic tactical tiers (**`GM Move !!`**, **`Awesome !`**, **`Great`**, **`Best`**, **`Slight Miss`**, **`Blunder`**) based on evaluation/tactical impact, with `?` best-move SVG arrow overlay, floating square badges, and `< X / Y MOVES >` stepper.
+  2. **Step 2 — Move-by-Move Review Screen (`#screen-review`):** Opens when tapping **`REVIEW THE GAME`**, **starting at the very first move (`Move 1`, `reviewCurrentIndex = 0`)** rather than the final move. Classifies each played move into authentic tactical tiers (**`GM Move !!`**, **`Awesome !`**, **`Great`**, **`Best`**, **`Slight Miss`**, **`Blunder`**) based on evaluation/tactical impact, with `?` best-move SVG arrow overlay, floating square badges, and `< X / Y MOVES >` stepper.
 
 ## P1 Requirements (Stats Dashboard & Daily Tactical IQ)
 
@@ -59,10 +59,11 @@ A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer bu
 
 ## P1.5 Requirements (Onboarding, Pacing, Modes & Offline PWA Packaging)
 
-### 6. Smooth Human-Paced Stockfish Execution & Strict Turn Indicator
-- **Natural Thinking Delay:** Stockfish waits `1000ms–1500ms` (randomized) before replying.
-- **Strict `"Thinking..."` Badge Lifecycle:** The `"Thinking..."` status badge is shown **only** while Stockfish is actively computing a move and is immediately hidden/cleared as soon as Stockfish executes its move or when it is the player's turn.
-- **Sliding Piece Animation:** Animate a `280ms ease-out` smooth slide of the moving piece from `fromSquare` to `toSquare` before committing the updated board render, ensuring all pieces remain 100% visible regardless of board orientation.
+### 6. Smooth Human-Paced Stockfish Execution, Zero-Flicker DOM Updates & Full-Screen Mobile Layout
+- **Zero-Flicker In-Place Square Diffing (`ui.js`):** Build the 64 board squares once per match and update square classes, legal dots, and piece images in place on each move—never wipe `boardEl.innerHTML = ''` on every click/move so mobile WebViews never flash, reload images, or lose scroll/touch focus.
+- **Full-Screen Dynamic Mobile Viewport (`styles.css` & `index.html`):** Use `viewport-fit=cover`, `height: 100dvh`, `overscroll-behavior: none`, `touch-action: manipulation`, and safe-area bottom padding (`env(safe-area-inset-bottom)`) so the live match screen fills 100% of the mobile screen with zero unused dead space at the bottom and zero accidental pull-to-refresh.
+- **Natural Thinking Delay & Strict `"Thinking..."` Badge Lifecycle:** Stockfish waits `1000ms–1500ms` before replying; the `"Thinking..."` badge displays **only** while Stockfish is actively computing and clears immediately upon move execution.
+- **Sliding Piece Animation:** Animate a `280ms ease-out` smooth slide of the moving piece from `fromSquare` to `toSquare` before committing the updated board state.
 
 ### 7. Lightweight Player Setup & Profile Badge (No Password Wall)
 - **First-Time Onboarding Screen:** When no player profile exists in `localStorage`, show a clean dark-slate **Player Setup** card where the user sets their **Display Name / Handle** (defaults to `"Player"`) and chooses their **Starting Skill Bracket** (`Beginner 200`, `Intermediate 700`, `Advanced 1500`, `GM 2000`) once.
@@ -80,11 +81,9 @@ A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer bu
   2. **Play as Grandmaster:** Step directly into iconic historical games (e.g., *Kasparov vs. Topalov 1999*, *Fischer vs. Spassky 1972*, *Carlsen vs. Caruana 2018*, *Tal vs. Botvinnik 1960*). Skill bracket selection is bypassed, the player is automatically assigned the featured GM's exact side/color (e.g., `"Play as Kasparov (White)"`), the match title and historical context banner display above the board, and Stockfish plays at master-level resistance.
 
 ### 10. 100% Offline Installable PWA & GitHub Pages Hosting
-- **Zero External Runtime Dependencies:** Bundle `chess.min.js` and all 12 Cburnett SVG piece files inside `/prototype/vendor/` so the app runs completely offline without external CDN requests.
-- **PWA Manifest & Icons:** Include `prototype/manifest.json` (`display: "standalone"`, `#0b0d0e` dark theme, portrait orientation) with generated `192x192` and `512x512` PNG app icons (`maskable` + `any`) in `prototype/icons/`.
-- **Cache-First Service Worker (`prototype/sw.js`):** Pre-cache all HTML, CSS, JS, manifest, icons, and vendor assets on install so the installed app launches and plays offline in Airplane Mode.
-- **In-App Install Prompt Banner:** Listen for `beforeinstallprompt` and surface a subtle **"Install App"** button on the Start Menu when supported by the browser.
-- **Automated GitHub Pages Workflow:** Deploy `/prototype` automatically via `.github/workflows/deploy-pages.yml` on every push to `main` so the live HTTPS app is always up to date on mobile devices.
+- **Zero External Runtime Dependencies:** Bundle `chess.min.js` and all 12 Cburnett SVG piece files inside `/vendor/` so the app runs completely offline without external CDN requests.
+- **PWA Manifest & Icons:** Include `manifest.json` (`display: "standalone"`, `#0b0d0e` dark theme, portrait orientation) with `192x192` and `512x512` PNG app icons (`maskable` + `any`) in `icons/`.
+- **Cache-First Service Worker (`sw.js`):** Pre-cache all HTML, CSS, JS, manifest, icons, and vendor assets on install so the installed app launches and plays offline in Airplane Mode.
 
 ## Product Roadmap (Parking Lot — Future Phases)
 - **P2 (Replay From Blunder & Twist Modes):** Re-enter any lost game from your critical mistake with best-move arrows enabled; add non-classic arcade mode (**Bounty / Hot-Zone**).
@@ -92,4 +91,4 @@ A fast-paced, adrenaline-fueled tactical middlegame and endgame chess trainer bu
 
 ## Engineering & Coding Guidelines
 - Keep chess rules (`chess.js`), FEN generation (`generator.js`), Stockfish wrapper (`engine.js`), clock/overtime state (`matchState.js`), persistent profile/stats/IQ (`statsStore.js`), UI rendering (`ui.js`), and wiring (`main.js`) in clean, modular files.
-- Design UI mobile-first (touch-friendly tap-to-move, responsive portrait layout).
+- Keep `prototype/` and root files synchronized whenever updating the live GitHub Pages PWA.

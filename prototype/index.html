@@ -3,9 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0b0d0e">
     <title>Sudo Chess - Tactical Blitz & GM Trainer</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="stylesheet" href="styles.css">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+    <script src="vendor/chess.min.js"></script>
 </head>
 <body>
     <div id="app" class="app-container">
@@ -77,6 +80,7 @@
                     <button id="open-stats-btn" class="secondary-btn" type="button">Stats &amp; Daily IQ</button>
                     <button id="how-to-win-btn" class="secondary-btn outline-btn" type="button">How to Win</button>
                 </div>
+                <button id="install-app-btn" class="secondary-btn hidden" type="button">Install App</button>
             </div>
         </div>
 
@@ -325,11 +329,20 @@
     </div>
 
 <!-- Modular Script Imports -->
-    <script src="js/statsStore.js?v=6"></script>
-    <script src="js/generator.js?v=6"></script>
-    <script src="js/engine.js?v=6"></script>
-    <script src="js/matchState.js?v=6"></script>
-    <script src="js/ui.js?v=6"></script>
-    <script src="js/main.js?v=6"></script>
+    <script src="js/statsStore.js?v=7"></script>
+    <script src="js/generator.js?v=7"></script>
+    <script src="js/engine.js?v=7"></script>
+    <script src="js/matchState.js?v=7"></script>
+    <script src="js/ui.js?v=7"></script>
+    <script src="js/main.js?v=7"></script>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('SW registration failed:', err);
+                });
+            });
+        }
+    </script>
 </body>
 </html>

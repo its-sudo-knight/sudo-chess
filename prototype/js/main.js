@@ -39,6 +39,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const howToWinModal = document.getElementById('how-to-win-modal');
     const closeHowToWinBtn = document.getElementById('close-how-to-win-btn');
     const gotItBtn = document.getElementById('got-it-btn');
+    const installAppBtn = document.getElementById('install-app-btn');
+
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installAppBtn) installAppBtn.classList.remove('hidden');
+    });
+
+    if (installAppBtn) {
+        installAppBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            deferredInstallPrompt.prompt();
+            await deferredInstallPrompt.userChoice;
+            deferredInstallPrompt = null;
+            installAppBtn.classList.add('hidden');
+        });
+    }
 
     const startMatchBtn = document.getElementById('start-match-btn');
     const openStatsBtn = document.getElementById('open-stats-btn');

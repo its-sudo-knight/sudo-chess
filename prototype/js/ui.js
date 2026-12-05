@@ -2,8 +2,7 @@
  * ui.js - Vibrant Board Rendering with SVG Pieces, Orientation Flip, Dual-Move Highlights & Split Captures
  */
 const ChessUI = (() => {
-    const pieceBaseUrl = 'https://raw.githubusercontent.com/lichess-org/lila/master/public/piece/cburnett/';
-    const pieceImages = {
+    const pieceBaseUrl = 'vendor/pieces/';    const pieceImages = {
         p: 'bP.svg', n: 'bN.svg', b: 'bB.svg', r: 'bR.svg', q: 'bQ.svg', k: 'bK.svg',
         P: 'wP.svg', N: 'wN.svg', B: 'wB.svg', R: 'wR.svg', Q: 'wQ.svg', K: 'wK.svg'
     };
